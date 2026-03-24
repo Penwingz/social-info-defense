@@ -1,0 +1,30 @@
+# ogbn_mag_hetero.yaml — RQ2: heterogeneous attack detection benchmark
+
+experiment_name: ogbn_mag_hetero_rq2
+
+dataset:
+  name: ogbn_mag
+  raw_path: data/raw/ogbn_mag
+  processed_path: data/processed/ogbn_mag_hetero.pkl
+  window_freq: Y          # yearly windows (publication year ordering)
+  min_edges_per_window: 50
+  is_temporal: true
+  is_heterogeneous: true
+
+technique: GUARDIAN
+attack_fraction: 0.25
+budget_fraction: 0.10
+coordinated: false
+
+feature_lookback: 4
+
+train_frac: 0.70
+val_frac: 0.15
+
+detector: ensemble
+detection_threshold: 0.45
+ensemble_rule_weight: 0.60
+ensemble_temporal_weight: 0.40
+
+seed: 42
+output_dir: results

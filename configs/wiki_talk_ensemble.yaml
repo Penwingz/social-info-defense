@@ -1,0 +1,31 @@
+# wiki_talk_ensemble.yaml — RQ3: ensemble vs rule robustness comparison
+
+experiment_name: wiki_talk_ensemble_rq3
+
+dataset:
+  name: wiki_talk
+  raw_path: data/raw/wiki-Talk.txt
+  processed_path: data/processed/wiki_talk_monthly.pkl
+  window_freq: M
+  min_edges_per_window: 10
+  is_temporal: true
+  is_heterogeneous: false
+
+# Mix of techniques to stress robustness (evasion-aware evaluation)
+technique: TAME
+attack_fraction: 0.30
+budget_fraction: 0.15
+coordinated: false
+
+feature_lookback: 6
+
+train_frac: 0.70
+val_frac: 0.15
+
+detector: ensemble
+detection_threshold: 0.45
+ensemble_rule_weight: 0.60
+ensemble_temporal_weight: 0.40
+
+seed: 123
+output_dir: results

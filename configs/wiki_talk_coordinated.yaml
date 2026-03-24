@@ -1,0 +1,33 @@
+# wiki_talk_coordinated.yaml — RQ1: temporal coordination detection benchmark
+
+experiment_name: wiki_talk_coordinated_rq1
+
+dataset:
+  name: wiki_talk
+  raw_path: data/raw/wiki-Talk.txt
+  processed_path: data/processed/wiki_talk_monthly.pkl
+  window_freq: M
+  min_edges_per_window: 10
+  is_temporal: true
+  is_heterogeneous: false
+
+# Coordinated multi-window ROAM attack (RQ1 scenario)
+technique: COORDINATED
+attack_fraction: 0.35
+budget_fraction: 0.12
+coordinated: true
+
+# Longer lookback to capture multi-window patterns
+feature_lookback: 8
+
+train_frac: 0.70
+val_frac: 0.15
+
+# Ensemble with boosted temporal weight for coordination detection
+detector: ensemble
+detection_threshold: 0.40
+ensemble_rule_weight: 0.50
+ensemble_temporal_weight: 0.50
+
+seed: 42
+output_dir: results

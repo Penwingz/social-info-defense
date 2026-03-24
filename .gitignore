@@ -1,0 +1,28 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.venv/
+venv/
+
+# Environment and tooling
+.env
+.DS_Store
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Data artifacts
+data/raw/*
+data/interim/*
+data/processed/*
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+
+# Local/private guidance (do not publish)
+.claude/
+
+# Reference-only folder (kept local, excluded from project repo)
+example_SocialInfoNetwork/

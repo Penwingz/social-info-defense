@@ -1,0 +1,38 @@
+# default.yaml — baseline experiment configuration
+# All other configs inherit from these defaults (copy and override as needed).
+
+experiment_name: default_roam_wiki
+
+dataset:
+  name: wiki_talk
+  raw_path: data/raw/wiki-Talk.txt
+  processed_path: data/processed/wiki_talk_monthly.pkl
+  window_freq: M
+  min_edges_per_window: 10
+  is_temporal: true
+  is_heterogeneous: false
+
+# Attack
+technique: ROAM
+attack_fraction: 0.30
+budget_fraction: 0.15
+coordinated: false
+
+# Features
+feature_lookback: 6
+
+# Splits (chronological)
+train_frac: 0.70
+val_frac: 0.15
+
+# Detector
+detector: ensemble
+detection_threshold: 0.45
+ensemble_rule_weight: 0.60
+ensemble_temporal_weight: 0.40
+
+# Reproducibility
+seed: 42
+
+# Output
+output_dir: results
