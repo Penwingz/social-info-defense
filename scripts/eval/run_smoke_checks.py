@@ -9,7 +9,7 @@ def main() -> None:
         root / "README.md",
         root / "PROJECT_GOAL.md",
         root / "pyproject.toml",
-        root / "docs" / "ideation" / "QUICK_REFERENCE.md",
+        root / "docs" / "guide" / "QUICK_REFERENCE.md",
         root / "docs" / "architecture" / "PROJECT_STRUCTURE.md",
     ]
 

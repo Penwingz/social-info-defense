@@ -6,6 +6,10 @@ This directory stores benchmark outputs and post-processed artifacts.
 - `experiments/`: Raw outputs from benchmark runs.
 - `reports/`: Human-readable summaries and visualizations.
 
+## Version Control Policy
+- `results/experiments/` is ignored in git because it contains reproducible run artifacts.
+- `results/reports/` is tracked for curated summaries and plots worth sharing.
+
 ## Suggested Workflow
 1. Run benchmark via `scripts/eval/run_benchmark.py`.
 2. Copy or move the generated `results.json` into `results/experiments/<experiment_name>/`.

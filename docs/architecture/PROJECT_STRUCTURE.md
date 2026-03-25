@@ -13,7 +13,7 @@
 - `scripts/train/`: Training and calibration runs
 - `scripts/eval/`: Evaluation and benchmark execution
 - `tests/`: Unit and integration tests
-- `docs/`: Ideation, architecture, benchmark, and ops docs
+- `docs/`: Guide, architecture, benchmark, decisions, and ops docs
 - `data/`: Local storage (ignored except placeholders)
 - `.claude/`: Private AI guidance (ignored)
 

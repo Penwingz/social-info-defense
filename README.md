@@ -16,8 +16,9 @@ Build a detection system that identifies stealthy and coordinated manipulation c
 
 See:
 - `PROJECT_GOAL.md`
-- `docs/ideation/QUICK_REFERENCE.md`
-- `docs/ideation/DATASET_SELECTION_AND_PROJECT_BLUEPRINT.md`
+- `docs/guide/QUICK_REFERENCE.md`
+- `docs/guide/DATASET_SELECTION_AND_PROJECT_BLUEPRINT.md`
+- `docs/decisions/PROJECT_DECISIONS.md`
 
 ## Recommended Baseline Datasets
 - Primary: wiki-talk-temporal (SNAP)
