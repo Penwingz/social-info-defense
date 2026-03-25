@@ -83,16 +83,23 @@ class BenchmarkProtocol:
             train_frac=cfg.train_frac, val_frac=cfg.val_frac
         )
 
+        # Extract features once on the full sequence so temporal features for
+        # test/val windows correctly include training history, then slice by index.
         pipeline = FeaturePipeline(lookback=cfg.feature_lookback)
         overall_bundles = pipeline.run(attacked_state)
-        test_bundles = pipeline.run(test_state)
-        train_bundles = pipeline.run(train_state)
-        val_bundles = pipeline.run(val_state)
+
+        train_idx = {s.window_index for s in train_state}
+        val_idx   = {s.window_index for s in val_state}
+        test_idx  = {s.window_index for s in test_state}
+
+        train_bundles = [b for b in overall_bundles if b.window_index in train_idx]
+        val_bundles   = [b for b in overall_bundles if b.window_index in val_idx]
+        test_bundles  = [b for b in overall_bundles if b.window_index in test_idx]
 
         overall_results = detector.detect(overall_bundles)
-        test_results = detector.detect(test_bundles)
-        train_results = detector.detect(train_bundles)
-        val_results = detector.detect(val_bundles)
+        test_results    = detector.detect(test_bundles)
+        train_results   = detector.detect(train_bundles)
+        val_results     = detector.detect(val_bundles)
 
         evaluator = BenchmarkEvaluator()
         overall_metrics = evaluator.evaluate(overall_results, attacked_state, spec)

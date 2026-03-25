@@ -90,19 +90,22 @@ def inject_seladon(snap: GraphSnapshot, budget: int, seed: int) -> GraphSnapshot
         return _copy_snap(snap, G, label=True)
 
     target = _top_degree_node(G, rng)
-    neighbours = list(G.successors(target)) + list(G.predecessors(target))
-    neighbours = list(set(neighbours))
+    neighbours = np.array(list(set(list(G.successors(target)) + list(G.predecessors(target)))))
 
     added = 0
     if len(neighbours) >= 2:
-        pairs = [(int(neighbours[i]), int(neighbours[j]))
-                 for i in range(len(neighbours))
-                 for j in range(i + 1, len(neighbours))
-                 if not G.has_edge(neighbours[i], neighbours[j])]
-        rng.shuffle(pairs)
-        for u, v in pairs[:budget]:
-            G.add_edge(u, v)
-            added += 1
+        # Sample random pairs instead of enumerating all O(N²) combinations.
+        # The top node in large real graphs can have 10k+ neighbours, making
+        # full pair enumeration produce ~50M tuples and hang indefinitely.
+        attempts = 0
+        max_attempts = budget * 20
+        while added < budget and attempts < max_attempts:
+            idx = rng.choice(len(neighbours), size=2, replace=False)
+            u, v = int(neighbours[idx[0]]), int(neighbours[idx[1]])
+            if not G.has_edge(u, v):
+                G.add_edge(u, v)
+                added += 1
+            attempts += 1
 
     logger.debug("inject_seladon: window=%d added %d edges", snap.window_index, added)
     return _copy_snap(snap, G, label=True)
