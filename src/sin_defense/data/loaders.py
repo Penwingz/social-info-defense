@@ -90,6 +90,13 @@ class WikiTalkLoader:
 
         Returns:
             DataFrame with columns [source, target, timestamp] as int64.
+
+        Note:
+            Timestamps are drawn uniformly at random. This produces a worst-case
+            detection scenario (maximum natural variance). Real wiki-Talk data has
+            temporal autocorrelation (activity clusters around edit wars) which
+            makes attack signals far more distinguishable. Use the real dataset
+            (preprocess_wiki_talk.py --download) to obtain target-level metrics.
         """
         rng = np.random.default_rng(seed)
         sources = rng.integers(0, n_nodes, size=n_edges).astype("int64")

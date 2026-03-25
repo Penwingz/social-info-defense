@@ -1,0 +1,27 @@
+{
+  "experiment": "default_roam_wiki",
+  "technique": "ROAM",
+  "coordinated": false,
+  "budget_per_window": 4,
+  "overall": {
+    "f1": 0.21359223300970875,
+    "precision": 0.3055555555555556,
+    "recall": 0.16417910447761194,
+    "fpr": 0.15822784810126583,
+    "auc_roc": 0.4917815983374268,
+    "detection_lag_mean": 0.2,
+    "n_windows": 225,
+    "n_attacked": 67,
+    "n_tp": 11,
+    "n_fp": 25,
+    "n_fn": 56,
+    "n_tn": 133
+  },
+  "test": {
+    "f1": 0.125,
+    "precision": 0.3333333333333333,
+    "recall": 0.07692307692307693,
+    "fpr": 0.09090909090909091,
+    "auc_roc": 0.4090909090909091
+  }
+}
