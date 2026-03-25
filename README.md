@@ -1,40 +1,73 @@
 # Social Information Network Defense
 
-This repository contains the new project implementation for robust temporal and heterogeneous graph manipulation detection.
+Detect coordinated and stealthy manipulation in temporal and heterogeneous social graphs.
 
-## What This Repository Is
-- Active project workspace for the redefined SIN defense project.
-- Structured implementation area for data pipelines, modeling, evaluation, and operations.
-- Source of truth for project goal, architecture, and benchmark plans.
+## Project at a glance
+- Goal: detect graph manipulation campaigns that spread across time windows and evade simple static signatures.
+- Focus: temporal coordination, heterogeneous graph features, and benchmark-driven evaluation.
+- Output: attack scores, labels, confidence, and reproducible experiment artifacts.
 
-## What This Repository Is Not
-- The folder `example_SocialInfoNetwork` is local reference material only.
-- It is excluded from version control via `.gitignore`.
+## Why this project matters
+Most static or rule-threshold-only approaches are brittle under distribution shift and adaptive attacks. This project builds a stronger baseline by combining:
+- structured temporal windowing,
+- feature extraction and detector composition,
+- benchmark protocols with reproducible metrics/report generation.
 
-## Project Goal
-Build a detection system that identifies stealthy and coordinated manipulation campaigns in temporal and heterogeneous information networks, with calibrated confidence and robustness testing.
+## Core documentation
+- `PROJECT_GOAL.md` - scope, success criteria, and constraints.
+- `docs/guide/PROJECT_OVERVIEW.md` - architecture, end-to-end workflow, and module responsibilities.
+- `docs/architecture/PROJECT_STRUCTURE.md` - repository layout and interface contracts.
+- `docs/guide/QUICK_REFERENCE.md` - concise planning summary.
+- `docs/guide/DATASET_SELECTION_AND_PROJECT_BLUEPRINT.md` - full planning/benchmark blueprint.
+- `docs/decisions/PROJECT_DECISIONS.md` - key decisions and rationale.
 
-See:
-- `PROJECT_GOAL.md`
-- `docs/guide/QUICK_REFERENCE.md`
-- `docs/guide/DATASET_SELECTION_AND_PROJECT_BLUEPRINT.md`
-- `docs/decisions/PROJECT_DECISIONS.md`
+## Repository structure
+- `src/sin_defense/` - core package (data, features, detectors, benchmarks, common utils).
+- `scripts/data/` - preprocessing and bootstrap scripts.
+- `scripts/eval/` - smoke checks, benchmark runner, report generation.
+- `scripts/train/` - reserved location for training/calibration entry scripts.
+- `configs/` - experiment configuration files.
+- `tests/` - unit/integration tests.
+- `results/` - benchmark outputs and report artifacts.
+- `data/` - local data staging (`raw`, `interim`, `processed`; mostly ignored in git).
 
-## Recommended Baseline Datasets
-- Primary: wiki-talk-temporal (SNAP)
-- Secondary: ogbn-mag (OGB)
+## Quick start
 
-## Repository Structure
-- `src/sin_defense/`: Core Python package
-- `configs/`: Experiment and runtime configs
-- `scripts/`: Data prep, training, and evaluation entry scripts
-- `tests/`: Unit/integration tests
-- `docs/`: Project docs and design records
-- `data/`: Local data staging (ignored except placeholders)
-- `.claude/`: Private Claude guidance (ignored)
+### 1. Environment
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .[dev]
+```
 
-## Next Implementation Milestones
-1. Implement temporal data ingestion and monthly window builder.
-2. Implement baseline feature extraction and detector compatibility layer.
-3. Add temporal coordination detector and benchmark harness.
-4. Add heterogeneous extension path for ogbn-mag.
+### 2. Validate setup
+```bash
+python scripts/eval/run_smoke_checks.py
+pytest -q
+```
+
+### 3. Run a benchmark (synthetic mode)
+```bash
+python scripts/eval/run_benchmark.py --config configs/default.yaml --synthetic
+```
+
+### 4. Generate report artifacts
+```bash
+python scripts/eval/generate_result_artifacts.py \
+	--input results/default_roam_wiki/results.json \
+	--out-dir results/reports/default_roam_wiki
+```
+
+### 5. Optional: preprocess real wiki-talk data
+```bash
+python scripts/data/preprocess_wiki_talk.py --download
+python scripts/eval/run_benchmark.py --config configs/default.yaml
+```
+
+## Dataset path
+- Primary temporal dataset: wiki-talk-temporal (SNAP)
+- Secondary heterogeneous validation: ogbn-mag (OGB)
+
+## Notes for observers
+- The folder `example_SocialInfoNetwork` is local reference material and is always excluded from version control.
+- `results/experiments/` is intentionally ignored; curated summaries are kept under `results/reports/`.
