@@ -52,18 +52,27 @@ class WikiTalkLoader:
             )
 
         logger.info("Loading wiki-talk edges from %s", self.raw_path)
+        # Read as strings first: the SNAP file contains comment/header lines and some
+        # rows missing the timestamp column. Enforcing int64 dtype at read time causes
+        # pandas to raise "Integer column has NA values" before we can filter them out.
         df = pd.read_csv(
             self.raw_path,
             sep="\t",
             header=None,
             names=list(EDGE_COLUMNS),
             skiprows=self.skip_rows,
-            dtype={"source": "int64", "target": "int64", "timestamp": "int64"},
+            dtype=str,
             engine="c",
         )
-        # Drop any rows that failed to parse as integers.
+        # Drop rows where any column is missing or non-numeric, then cast.
         before = len(df)
-        df = df.dropna().astype("int64")
+        df = df.dropna()
+        mask = (
+            df["source"].str.match(r"^\d+$", na=False)
+            & df["target"].str.match(r"^\d+$", na=False)
+            & df["timestamp"].str.match(r"^\d+$", na=False)
+        )
+        df = df[mask].astype("int64").reset_index(drop=True)
         dropped = before - len(df)
         if dropped:
             logger.warning("Dropped %d malformed rows from wiki-talk file.", dropped)
