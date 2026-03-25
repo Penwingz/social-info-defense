@@ -1,18 +1,4 @@
-"""Rule-based detector: ports the 8 ROAM/DICE/GUARDIAN/SELADON/SHRINK/T-ROAM/TAME/FADE
-signatures into a typed, modular, testable architecture.
-
-Each technique is represented as a TechniqueSignature (a list of RuleConditions).
-The detector evaluates every bundle against every signature, returns a
-DetectionResult per window carrying scores and rationale.
-
-Design principles
------------------
-- Rules operate on FeatureBundle.to_flat_dict() so adding new features is zero-friction.
-- Temporal signatures (T-ROAM, TAME, FADE) are only evaluated when TemporalFeatures
-  are present; otherwise they contribute 0.0 to the aggregate score.
-- Confidence = max technique score; attack_score = weighted average of all scores.
-- detection_threshold controls the binary label decision.
-"""
+"""Rule-based detector implementing 8 hiding-technique signatures (ROAM/DICE/GUARDIAN/SELADON/SHRINK/T-ROAM/TAME/FADE)."""
 
 from __future__ import annotations
 
@@ -30,16 +16,7 @@ Operator = Literal["lt", "gt", "eq", "neq", "abs_gt"]
 
 @dataclass(frozen=True)
 class RuleCondition:
-    """A single threshold condition on one feature.
-
-    Operators
-    ---------
-    lt     : feature_value < threshold
-    gt     : feature_value > threshold
-    eq     : |feature_value - threshold| < 1e-3
-    neq    : |feature_value - threshold| >= 1e-3
-    abs_gt : |feature_value| > threshold  (for anomaly z-scores)
-    """
+    """One threshold condition on a feature (operators: lt, gt, eq, neq, abs_gt)."""
 
     feature: str
     operator: Operator
@@ -49,14 +26,7 @@ class RuleCondition:
 
 @dataclass(frozen=True)
 class TechniqueSignature:
-    """Named set of RuleConditions that together describe one hiding technique.
-
-    Args:
-        name        : Technique identifier (e.g. "ROAM").
-        conditions  : List of RuleConditions that must be checked.
-        is_temporal : If True, only evaluated when TemporalFeatures are available.
-        description : Human-readable summary used in rationale output.
-    """
+    """Named set of RuleConditions describing one hiding technique."""
 
     name: str
     conditions: tuple[RuleCondition, ...]
@@ -64,11 +34,7 @@ class TechniqueSignature:
     description: str = ""
 
 
-# ---------------------------------------------------------------------------
-# Canonical signature definitions
-# (thresholds calibrated to relative / z-score features to remain dataset-agnostic)
-# ---------------------------------------------------------------------------
-
+# Thresholds use relative/z-score features to remain dataset-agnostic.
 _SIGNATURES: tuple[TechniqueSignature, ...] = (
     # ROAM — Removing One Arc at a time to reduce betweenness while preserving degree
     TechniqueSignature(
@@ -180,21 +146,14 @@ def _score_signature(
     flat: dict[str, Any],
     sig: TechniqueSignature,
 ) -> tuple[float, list[str]]:
-    """Evaluate one TechniqueSignature against a flat feature dict.
-
-    Returns
-    -------
-    score      : Weighted fraction of conditions satisfied ∈ [0, 1].
-    fired      : List of condition feature names that were satisfied.
-    """
+    """Return (weighted_fraction_satisfied, list_of_fired_feature_names)."""
     total_weight = 0.0
     matched_weight = 0.0
     fired: list[str] = []
 
     for cond in sig.conditions:
         if cond.feature not in flat:
-            # Feature missing — skip condition but don't penalise.
-            continue
+            continue  # skip missing features without penalising
         total_weight += cond.weight
         if _eval_condition(float(flat[cond.feature]), cond):
             matched_weight += cond.weight
@@ -206,13 +165,7 @@ def _score_signature(
 
 
 class RuleBasedDetector:
-    """Evaluate all 8 rule signatures against a sequence of FeatureBundles.
-
-    Args:
-        detection_threshold : Minimum attack_score to set ``label=True`` (default 0.5).
-        signatures          : Tuple of TechniqueSignature objects.  Defaults to all 8
-                              canonical signatures.  Override for ablation studies.
-    """
+    """Evaluate all 8 rule signatures against a sequence of FeatureBundles."""
 
     DETECTOR_TYPE = "rule_based"
 
@@ -227,14 +180,7 @@ class RuleBasedDetector:
         self.signatures = signatures if signatures is not None else _SIGNATURES
 
     def detect(self, bundles: list[FeatureBundle]) -> list[DetectionResult]:
-        """Run all signatures over every bundle and return one DetectionResult per window.
-
-        Args:
-            bundles: Ordered list of FeatureBundle objects from FeaturePipeline.
-
-        Returns:
-            Parallel list of DetectionResult objects.
-        """
+        """Run all signatures over every bundle and return one DetectionResult per window."""
         results = []
         for bundle in bundles:
             result = self._detect_one(bundle)
@@ -265,11 +211,10 @@ class RuleBasedDetector:
             per_technique[sig.name] = score
             per_fired[sig.name] = fired
 
-        # Aggregate: mean of all technique scores.
         attack_score = sum(per_technique.values()) / max(len(per_technique), 1)
         attack_score = min(max(attack_score, 0.0), 1.0)
 
-        # Confidence = highest single-technique score (best rule match).
+        # Confidence = highest single-technique score.
         top_name = max(per_technique, key=lambda k: per_technique[k])
         confidence = per_technique[top_name]
 

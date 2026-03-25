@@ -1,9 +1,4 @@
-"""Dataset loaders for wiki-talk-temporal and ogbn-mag.
-
-Each loader handles one data source and exposes:
-- A real-data load method that raises clearly if the file is missing.
-- A ``generate_synthetic`` static method for tests and demos without the real datasets.
-"""
+"""Dataset loaders for wiki-talk-temporal and ogbn-mag."""
 
 from __future__ import annotations
 
@@ -21,33 +16,21 @@ EDGE_COLUMNS = ("source", "target", "timestamp")
 
 
 class WikiTalkLoader:
-    """Loader for the SNAP wiki-Talk-temporal dataset (TSV edge list).
+    """Loader for the SNAP wiki-talk-temporal dataset.
 
-    File format (after skip_rows header lines):
-        <source_user_id>\\t<target_user_id>\\t<unix_timestamp>
-
-    Args:
-        raw_path: Path to the ``wiki-Talk.txt`` file.
-        skip_rows: Number of header rows to skip (default 4, matching SNAP format).
+    File format: space-separated, no header, columns are source target timestamp.
     """
 
-    def __init__(self, raw_path: Path | str, skip_rows: int = 4) -> None:
+    def __init__(self, raw_path: Path | str, skip_rows: int = 0) -> None:
         self.raw_path = Path(raw_path)
         self.skip_rows = skip_rows
 
     def load_edges(self) -> pd.DataFrame:
-        """Load all edges from the raw wiki-talk file.
-
-        Returns:
-            DataFrame with columns [source, target, timestamp] as int64.
-
-        Raises:
-            FileNotFoundError: If the raw file does not exist.
-        """
+        """Load all edges from the raw wiki-talk file."""
         if not self.raw_path.exists():
             raise FileNotFoundError(
-                f"wiki-Talk raw file not found at: {self.raw_path}\n"
-                "Download it from http://snap.stanford.edu/data/wiki-Talk.html "
+                f"wiki-talk-temporal raw file not found at: {self.raw_path}\n"
+                "Download it from http://snap.stanford.edu/data/wiki-talk-temporal.html "
                 "and place it at the configured raw_path."
             )
 
@@ -56,7 +39,7 @@ class WikiTalkLoader:
         # SNAP files may use \r\n line endings so strip() each value before coercing.
         df = pd.read_csv(
             self.raw_path,
-            sep="\t",
+            sep=" ",
             header=None,
             names=list(EDGE_COLUMNS),
             skiprows=self.skip_rows,
@@ -84,29 +67,10 @@ class WikiTalkLoader:
         time_start: int = 978_307_200,   # 2001-01-01 UTC
         time_end: int = 1_569_888_000,   # 2019-10-01 UTC
     ) -> pd.DataFrame:
-        """Generate a synthetic temporal edge DataFrame for testing.
-
-        Args:
-            n_nodes: Number of distinct user nodes.
-            n_edges: Number of directed edges to generate.
-            seed: Random seed for reproducibility.
-            time_start: UNIX timestamp for the earliest possible edge.
-            time_end: UNIX timestamp for the latest possible edge.
-
-        Returns:
-            DataFrame with columns [source, target, timestamp] as int64.
-
-        Note:
-            Timestamps are drawn uniformly at random. This produces a worst-case
-            detection scenario (maximum natural variance). Real wiki-Talk data has
-            temporal autocorrelation (activity clusters around edit wars) which
-            makes attack signals far more distinguishable. Use the real dataset
-            (preprocess_wiki_talk.py --download) to obtain target-level metrics.
-        """
+        """Generate a synthetic temporal edge DataFrame for testing."""
         rng = np.random.default_rng(seed)
         sources = rng.integers(0, n_nodes, size=n_edges).astype("int64")
         targets = rng.integers(0, n_nodes, size=n_edges).astype("int64")
-        # Avoid self-loops.
         same = sources == targets
         targets[same] = (targets[same] + 1) % n_nodes
         timestamps = rng.integers(time_start, time_end, size=n_edges).astype("int64")
@@ -116,33 +80,19 @@ class WikiTalkLoader:
 class OgbnMagLoader:
     """Loader for the OGB ogbn-mag heterogeneous dataset.
 
-    Requires the ``ogb`` and ``torch_geometric`` packages to load real data.
-    Falls back gracefully with ``generate_synthetic`` for testing.
-
-    Args:
-        data_root: Directory where ogbn-mag was downloaded by OGB.
+    Requires ``ogb`` and ``torch_geometric`` for real data; use ``generate_synthetic`` for testing.
     """
 
     def __init__(self, data_root: Path | str) -> None:
         self.data_root = Path(data_root)
 
     def load_citation_graph(self):  # -> nx.DiGraph
-        """Load the paper→paper citation subgraph from ogbn-mag.
-
-        Returns:
-            nx.DiGraph where nodes are paper IDs and edges are citations.
-
-        Raises:
-            ImportError: If ``ogb`` or ``torch_geometric`` are not installed.
-            FileNotFoundError: If the data_root directory does not exist.
-        """
+        """Load the paper→paper citation subgraph from ogbn-mag."""
         try:
             from ogb.nodeproppred import PygNodePropPredDataset  # type: ignore[import]
         except ImportError as exc:
             raise ImportError(
-                "ogb and torch_geometric are required to load ogbn-mag. "
-                "Install with: pip install ogb torch torch-geometric\n"
-                "Use OgbnMagLoader.generate_synthetic() for testing without these deps."
+                "ogb and torch_geometric are required: pip install ogb torch torch-geometric"
             ) from exc
 
         if not self.data_root.exists():
@@ -177,16 +127,7 @@ class OgbnMagLoader:
         n_citations: int = 500,
         seed: int = 42,
     ):  # -> nx.DiGraph
-        """Generate a synthetic directed citation graph for testing.
-
-        Args:
-            n_papers: Number of paper nodes.
-            n_citations: Number of directed citation edges.
-            seed: Random seed for reproducibility.
-
-        Returns:
-            nx.DiGraph with integer paper IDs as nodes.
-        """
+        """Generate a synthetic directed citation graph for testing."""
         import networkx as nx
 
         rng = np.random.default_rng(seed)
@@ -194,7 +135,6 @@ class OgbnMagLoader:
         targets = rng.integers(0, n_papers, size=n_citations)
         same = sources == targets
         targets[same] = (targets[same] + 1) % n_papers
-
         G = nx.DiGraph()
         G.add_edges_from(zip(sources.tolist(), targets.tolist()))
         logger.debug("Generated synthetic citation graph: %d nodes, %d edges.", G.number_of_nodes(), G.number_of_edges())
@@ -210,25 +150,7 @@ class OgbnMagLoader:
         n_published_at: int = 120,
         seed: int = 42,
     ):  # -> HeteroGraphSnapshot
-        """Generate a synthetic HeteroGraphSnapshot mimicking ogbn-mag structure.
-
-        Produces three relation types:
-        - paper-cites-paper   (citation network)
-        - author-writes-paper (authorship)
-        - paper-published_at-venue (publication venue)
-
-        Args:
-            n_papers       : Number of paper nodes.
-            n_authors      : Number of author nodes.
-            n_venues       : Number of venue nodes.
-            n_citations    : Directed citation edges.
-            n_writes       : Author→paper write edges.
-            n_published_at : Paper→venue edges.
-            seed           : RNG seed.
-
-        Returns:
-            HeteroGraphSnapshot for one temporal window.
-        """
+        """Generate a synthetic HeteroGraphSnapshot mimicking ogbn-mag structure."""
         import networkx as nx
         from datetime import datetime
         from .hetero_schema import HeteroGraphSnapshot, HeteroRelation
@@ -239,11 +161,9 @@ class OgbnMagLoader:
             G = nx.DiGraph()
             src = rng.integers(0, n_src, size=n_edges)
             dst = rng.integers(0, n_dst, size=n_edges)
-            # Avoid self-loops only when src_type == dst_type.
             G.add_edges_from(zip(src.tolist(), dst.tolist()))
             return G
 
-        # Remove self-loops from paper-cites-paper.
         cite_G = _random_digraph(n_papers, n_papers, n_citations)
         cite_G.remove_edges_from(list(nx.selfloop_edges(cite_G)))
 

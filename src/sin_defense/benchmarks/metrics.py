@@ -1,8 +1,4 @@
-"""Evaluation metrics for detection results.
-
-Computes standard binary-classification metrics plus temporal-specific metrics
-(detection lag) from a list of DetectionResult objects and ground-truth labels.
-"""
+"""Computes classification and detection-lag metrics from DetectionResult lists."""
 
 from __future__ import annotations
 
@@ -69,16 +65,9 @@ def _detection_lag(
     results: list[DetectionResult],
     attacked_indices: set[int],
 ) -> tuple[float, float]:
-    """Compute mean and median windows between attack start and first detection.
-
-    For each contiguous attacked block, find the first window_index where
-    label=True.  Lag = (first_detected_index - block_start_index).
-    Returns (mean_lag, median_lag); both 0.0 if no attacks were detected.
-    """
-    # Build a map: window_index → (label, attack_flag)
+    """Return (mean_lag, median_lag) in windows between attack start and first detection."""
     idx_map = {r.window_index: r.label for r in results}
 
-    # Find contiguous attack blocks by sorting the attacked indices.
     if not attacked_indices:
         return 0.0, 0.0
 
@@ -100,7 +89,7 @@ def _detection_lag(
             if idx_map.get(idx, False):
                 lags.append(float(idx - block_start))
                 break
-        # If block never detected, we don't count a lag (missed attack).
+        # Missed blocks contribute no lag entry.
 
     if not lags:
         return 0.0, 0.0
@@ -108,12 +97,7 @@ def _detection_lag(
 
 
 class BenchmarkEvaluator:
-    """Compute evaluation metrics from detection results and ground-truth state.
-
-    Args:
-        min_score_for_auc: Scores are taken from DetectionResult.attack_score.
-                           This parameter is reserved for future calibration.
-    """
+    """Compute evaluation metrics from detection results and ground-truth state."""
 
     def __init__(self) -> None:
         pass
@@ -124,16 +108,7 @@ class BenchmarkEvaluator:
         state: WindowedGraphState,
         attack_spec: AttackSpec | None = None,  # type: ignore[name-defined]
     ) -> BenchmarkResult:
-        """Compute all metrics.
-
-        Args:
-            results    : Ordered list of DetectionResult (one per window).
-            state      : WindowedGraphState with attack_label set on each snapshot.
-            attack_spec: Optional AttackSpec for per-technique breakdown.
-
-        Returns:
-            BenchmarkResult with all metrics populated.
-        """
+        """Compute all metrics and return a BenchmarkResult."""
         if len(results) != len(state.snapshots):
             raise ValueError(
                 f"results length ({len(results)}) != state snapshots ({len(state.snapshots)})."
@@ -187,5 +162,4 @@ class BenchmarkEvaluator:
         )
 
 
-# Avoid circular import — AttackSpec imported at use site only.
-from .schema import AttackSpec  # noqa: E402
+from .schema import AttackSpec  # noqa: E402  — avoid circular import at module load

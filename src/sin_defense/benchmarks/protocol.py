@@ -1,11 +1,4 @@
-"""Benchmark protocol: end-to-end attack injection → feature extraction → detection → metrics.
-
-Usage
------
-    protocol = BenchmarkProtocol(config)
-    report   = protocol.run(state, detector)
-    print(report.summary())
-"""
+"""End-to-end benchmark: attack injection → feature extraction → detection → metrics."""
 
 from __future__ import annotations
 
@@ -23,19 +16,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class BenchmarkConfig:
-    """Configuration for one benchmark run.
-
-    Fields
-    ------
-    technique         : Attack technique to inject (see attacks.py for valid names).
-    attack_fraction   : Fraction of windows to attack (default 0.30 = 30%).
-    budget_fraction   : Fraction of a window's edges to modify (default 0.15).
-    coordinated       : Whether to attack consecutive windows (tests temporal coordination).
-    feature_lookback  : lookback passed to TemporalFeatureExtractor.
-    train_frac        : Fraction of windows used for training split (informational).
-    val_frac          : Fraction of windows used for validation split (informational).
-    seed              : Global random seed for reproducibility.
-    """
+    """Configuration for one benchmark run."""
 
     technique: str = "ROAM"
     attack_fraction: float = 0.30
@@ -55,10 +36,7 @@ class BenchmarkConfig:
 
 @dataclass
 class BenchmarkReport:
-    """Full output of one protocol run.
-
-    Contains split-level results (train / val / test) plus the overall result.
-    """
+    """Full output of one protocol run (overall + train/val/test split results)."""
 
     config: BenchmarkConfig
     attack_spec: AttackSpec
@@ -83,30 +61,16 @@ class BenchmarkReport:
 
 
 class BenchmarkProtocol:
-    """Orchestrates attack injection → features → detection → evaluation.
-
-    Args:
-        config   : BenchmarkConfig controlling the run parameters.
-    """
+    """Orchestrates attack injection → features → detection → evaluation."""
 
     def __init__(self, config: BenchmarkConfig | None = None) -> None:
         self.config = config or BenchmarkConfig()
 
     def run(self, state: WindowedGraphState, detector) -> BenchmarkReport:
-        """Execute the full benchmark loop.
-
-        Args:
-            state   : Clean WindowedGraphState (no attack labels set).
-            detector: Any object with a ``detect(list[FeatureBundle])`` method
-                      returning ``list[DetectionResult]``.
-
-        Returns:
-            BenchmarkReport with overall + split-level metrics.
-        """
+        """Execute the full benchmark loop and return a BenchmarkReport."""
         cfg = self.config
         n_attack_windows = max(1, int(cfg.attack_fraction * state.total_windows))
 
-        # 1. Inject attacks.
         generator = AttackGenerator(budget_fraction=cfg.budget_fraction, seed=cfg.seed)
         attacked_state, spec = generator.inject_single(
             state,
@@ -115,25 +79,21 @@ class BenchmarkProtocol:
             coordinated=cfg.coordinated,
         )
 
-        # 2. Chronological split.
         train_state, val_state, test_state = attacked_state.chronological_split(
             train_frac=cfg.train_frac, val_frac=cfg.val_frac
         )
 
-        # 3. Extract features.
         pipeline = FeaturePipeline(lookback=cfg.feature_lookback)
         overall_bundles = pipeline.run(attacked_state)
         test_bundles = pipeline.run(test_state)
         train_bundles = pipeline.run(train_state)
         val_bundles = pipeline.run(val_state)
 
-        # 4. Detect.
         overall_results = detector.detect(overall_bundles)
         test_results = detector.detect(test_bundles)
         train_results = detector.detect(train_bundles)
         val_results = detector.detect(val_bundles)
 
-        # 5. Evaluate.
         evaluator = BenchmarkEvaluator()
         overall_metrics = evaluator.evaluate(overall_results, attacked_state, spec)
         test_metrics = evaluator.evaluate(test_results, test_state, spec)

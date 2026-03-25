@@ -1,9 +1,4 @@
-"""Temporal window builder: converts edge DataFrames into WindowedGraphState.
-
-The builder groups timestamped edges by a pandas Period frequency (e.g. monthly),
-builds a nx.DiGraph per window, and assembles a WindowedGraphState for downstream
-feature extraction and detection.
-"""
+"""Converts a timestamped edge DataFrame into a WindowedGraphState."""
 
 from __future__ import annotations
 
@@ -43,12 +38,7 @@ def _normalize_period_freq(freq: str) -> str:
 class TemporalWindowBuilder:
     """Build ordered temporal snapshots from a flat edge DataFrame.
 
-    Args:
-        freq: Pandas frequency string controlling window granularity.
-              Common values: ``"M"`` (monthly), ``"W"`` (weekly), ``"Y"`` (yearly).
-              Both offset aliases (``"ME"``) and Period aliases (``"M"``) are accepted.
-        min_edges: Minimum number of edges a window must contain to be included.
-                   Windows below this threshold are silently dropped with a log entry.
+    Accepts both offset aliases (``"ME"``) and Period aliases (``"M"``) for ``freq``.
     """
 
     def __init__(self, freq: str = "M", min_edges: int = 10) -> None:
@@ -57,19 +47,7 @@ class TemporalWindowBuilder:
         self.min_edges = min_edges
 
     def build(self, edges: pd.DataFrame, dataset_name: str = "unknown") -> WindowedGraphState:
-        """Build a WindowedGraphState from a temporal edge DataFrame.
-
-        Args:
-            edges: DataFrame with columns [source, target, timestamp].
-                   ``timestamp`` must be UNIX seconds (int64).
-            dataset_name: Label attached to the returned WindowedGraphState.
-
-        Returns:
-            WindowedGraphState with chronologically ordered GraphSnapshot list.
-
-        Raises:
-            ValueError: If required columns are missing from ``edges``.
-        """
+        """Build a WindowedGraphState from a temporal edge DataFrame."""
         required = {"source", "target", "timestamp"}
         missing = required - set(edges.columns)
         if missing:
@@ -81,8 +59,7 @@ class TemporalWindowBuilder:
 
         df = edges.copy()
         df["_dt"] = pd.to_datetime(df["timestamp"], unit="s", utc=True)
-        # Drop UTC timezone before Period conversion (UNIX timestamps have no
-        # meaningful timezone context for windowing purposes).
+        # tz_localize(None) drops UTC before Period conversion — Period doesn't accept tz-aware.
         df["_dt_naive"] = df["_dt"].dt.tz_localize(None)
         df["_period"] = df["_dt_naive"].dt.to_period(self._period_freq)
 
@@ -127,7 +104,6 @@ class TemporalWindowBuilder:
         start_dt = period.start_time.to_pydatetime()
         end_dt = period.end_time.to_pydatetime()
 
-        # Ensure timezone-naive datetimes for consistent comparisons.
         if start_dt.tzinfo is not None:
             start_dt = start_dt.replace(tzinfo=None)
         if end_dt.tzinfo is not None:

@@ -1,8 +1,4 @@
-"""Feature pipeline: runs static → temporal extraction over a full WindowedGraphState.
-
-Entry point for all downstream feature consumption.  Returns a list of FeatureBundle,
-one per window, in chronological order.
-"""
+"""Runs static → temporal feature extraction over a WindowedGraphState."""
 
 from __future__ import annotations
 
@@ -17,26 +13,14 @@ logger = logging.getLogger(__name__)
 
 
 class FeaturePipeline:
-    """Orchestrates static and temporal feature extraction over a WindowedGraphState.
-
-    Args:
-        compute_expensive: Passed to StaticFeatureExtractor (betweenness centrality).
-        lookback: Rolling window size for temporal z-scores (passed to TemporalFeatureExtractor).
-    """
+    """Orchestrates static and temporal feature extraction over a WindowedGraphState."""
 
     def __init__(self, compute_expensive: bool = False, lookback: int = 6) -> None:
         self.static_extractor = StaticFeatureExtractor(compute_expensive=compute_expensive)
         self.temporal_extractor = TemporalFeatureExtractor(lookback=lookback)
 
     def run(self, state: WindowedGraphState) -> list[FeatureBundle]:
-        """Extract features for all windows in a WindowedGraphState.
-
-        Args:
-            state: A WindowedGraphState produced by TemporalWindowBuilder.
-
-        Returns:
-            List of FeatureBundle objects in chronological window order.
-        """
+        """Return one FeatureBundle per window, in chronological order."""
         if state.total_windows == 0:
             logger.warning("FeaturePipeline.run() called on empty WindowedGraphState.")
             return []

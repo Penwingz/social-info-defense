@@ -8,16 +8,7 @@ from typing import Any
 
 @dataclass(frozen=True)
 class AttackSpec:
-    """Describes one synthetic attack campaign injected into a WindowedGraphState.
-
-    Fields
-    ------
-    technique        : Name of the technique injected (e.g. "ROAM", "TAME").
-    target_windows   : List of window_index values that were modified.
-    budget_per_window: Number of edge operations applied per attacked window.
-    seed             : RNG seed used during injection (for reproducibility).
-    coordinated      : True if the attack spans multiple windows intentionally.
-    """
+    """Describes one synthetic attack campaign injected into a WindowedGraphState."""
 
     technique: str
     target_windows: tuple[int, ...]
@@ -28,10 +19,7 @@ class AttackSpec:
 
 @dataclass
 class BenchmarkResult:
-    """Aggregated evaluation metrics from one benchmark run.
-
-    All float metrics are in [0, 1] unless otherwise noted.
-    """
+    """Aggregated evaluation metrics from one benchmark run."""
 
     # Core classification metrics
     precision: float

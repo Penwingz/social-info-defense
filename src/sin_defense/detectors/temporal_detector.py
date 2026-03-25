@@ -1,27 +1,4 @@
-"""Temporal coordination detector (RQ1).
-
-Detects attacks that span multiple time windows by analysing autocorrelation,
-monotonic change patterns, and inter-window coordination signals across a
-sequence of FeatureBundles.
-
-This detector is stateful: it processes a sequence in order, maintaining a
-rolling buffer of feature values, and scores each window based on how much its
-history deviates from natural baseline dynamics.
-
-Detection logic
----------------
-1. Monotonic decrease pattern: a sustained directional change in a key feature
-   (e.g. edges declining for k consecutive windows) is flagged — natural drift
-   rarely persists monotonically for >3 windows.
-2. Z-score burst: a sudden spike in edge_zscore or clustering_zscore that is
-   larger than the rolling mean of absolute z-scores (i.e., anomalously large
-   even relative to past anomalies).
-3. Cross-window correlation score: Pearson correlation of the feature time-series
-   over the lookback window; high negative correlation (monotonic drop) is
-   suspicious; a correlation near zero is natural.
-
-All three sub-scores are combined into a single coordination_score ∈ [0, 1].
-"""
+"""Detects multi-window coordinated attacks via monotonic trends, autocorrelation, and z-score bursts."""
 
 from __future__ import annotations
 
@@ -87,15 +64,7 @@ def _burst_score(current_zscore: float, historical_abs_zscores: list[float]) -> 
 
 @dataclass
 class TemporalCoordinationDetector:
-    """Detects multi-window coordinated attacks via autocorrelation and pattern analysis.
-
-    Args:
-        lookback          : Number of prior windows to use for pattern scoring (default 6).
-        monotonic_weight  : Weight for the monotonic-decrease sub-score (default 0.4).
-        correlation_weight: Weight for the Pearson autocorrelation sub-score (default 0.3).
-        burst_weight      : Weight for the z-score burst sub-score (default 0.3).
-        detection_threshold: Minimum coordination_score to set label=True (default 0.45).
-    """
+    """Scores each window for coordinated multi-window attacks (monotonic trend + autocorr + burst)."""
 
     lookback: int = 6
     monotonic_weight: float = 0.4
@@ -131,16 +100,7 @@ class TemporalCoordinationDetector:
         self._zscore_history = deque(maxlen=self.lookback)
 
     def detect(self, bundles: list[FeatureBundle]) -> list[DetectionResult]:
-        """Score each bundle for temporal coordination attacks.
-
-        State is reset at the start of each call so the detector is reentrant.
-
-        Args:
-            bundles: Chronologically ordered list of FeatureBundle objects.
-
-        Returns:
-            Parallel list of DetectionResult objects.
-        """
+        """Score each bundle for temporal coordination attacks. Resets state each call."""
         self._reset_buffers()
         results = []
         for bundle in bundles:
@@ -166,7 +126,6 @@ class TemporalCoordinationDetector:
     def _score_one(self, bundle: FeatureBundle) -> DetectionResult:
         flat = bundle.to_flat_dict()
 
-        # --- Monotonic score: average over all monitored features ---
         mono_scores = []
         for name in _MONITORED:
             hist = list(self._feature_history[name])
@@ -174,17 +133,14 @@ class TemporalCoordinationDetector:
                 mono_scores.append(_monotonic_score(hist))
         mono = float(np.mean(mono_scores)) if mono_scores else 0.0
 
-        # --- Correlation score: sustained negative lag-1 correlation → suspicious ---
         edge_hist = list(self._feature_history["num_edges"])
         corr = _pearson(edge_hist)
-        # Map: corr=-1 (monotone decrease) → 1.0; corr=0 → 0.5; corr=+1 → 0.0
+        # corr=-1 (monotone decrease) → score 1.0; corr=+1 → score 0.0
         corr_score = float((1.0 - corr) / 2.0)
 
-        # --- Burst score: current edge z-score vs rolling baseline ---
         current_z = float(flat.get("edge_zscore", 0.0))
         burst = _burst_score(current_z, list(self._zscore_history))
 
-        # --- Combine ---
         coordination_score = (
             self.monotonic_weight * mono
             + self.correlation_weight * corr_score

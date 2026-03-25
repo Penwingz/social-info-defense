@@ -1,13 +1,4 @@
-"""Typed schema for heterogeneous graph snapshots (ogbn-mag, RQ2).
-
-A heterogeneous graph contains multiple node types and multiple relation types.
-Each relation is stored as a directed nx.DiGraph whose nodes are (type, id) pairs
-or plain integer IDs depending on the source.
-
-Interface contract: HeteroGraphSnapshot is consumed by HeteroFeatureExtractor,
-which produces HeteroFeatureBundle objects.  Detectors see these alongside or
-instead of the homogeneous FeatureBundle.
-"""
+"""Schema for heterogeneous graph snapshots (ogbn-mag / RQ2)."""
 
 from __future__ import annotations
 
@@ -23,14 +14,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class HeteroRelation:
-    """One typed relation in a heterogeneous graph.
-
-    Args:
-        src_type : Source node type label (e.g. "paper").
-        dst_type : Destination node type label (e.g. "author").
-        relation : Relation name (e.g. "written_by").
-        graph    : DiGraph whose nodes are integer IDs within the src/dst type.
-    """
+    """One typed relation (src_type, relation, dst_type) with its DiGraph."""
 
     src_type: str
     dst_type: str
@@ -52,21 +36,7 @@ class HeteroRelation:
 
 @dataclass
 class HeteroGraphSnapshot:
-    """Container for one temporal window of a heterogeneous graph.
-
-    All relation types present in that window are stored in ``relations``,
-    keyed by their canonical ``HeteroRelation.key`` string.
-
-    Args:
-        window_index     : Monotonically increasing window counter.
-        window_start     : Window start datetime.
-        window_end       : Window end datetime.
-        relations        : Dict mapping relation key → HeteroRelation.
-        node_type_counts : Dict mapping node type → count of distinct nodes.
-        dataset_name     : Source dataset label.
-        attack_label     : Ground-truth label for benchmarking.
-        meta             : Arbitrary metadata dict.
-    """
+    """One temporal window of a heterogeneous graph."""
 
     window_index: int
     window_start: datetime

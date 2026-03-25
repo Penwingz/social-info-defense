@@ -1,8 +1,4 @@
-"""Static feature extractor: computes graph-level metrics per snapshot.
-
-All metrics are computed on the nx.DiGraph stored in GraphSnapshot.graph.
-Expensive metrics (betweenness, shortest paths) are gated behind ``compute_expensive``.
-"""
+"""Computes graph-level static features per GraphSnapshot."""
 
 from __future__ import annotations
 
@@ -45,25 +41,16 @@ def _skewness(values: Sequence[float]) -> float:
 
 
 class StaticFeatureExtractor:
-    """Extract graph-level static features from a single GraphSnapshot.
+    """Extract graph-level static features from a GraphSnapshot.
 
-    Args:
-        compute_expensive: If True, also compute betweenness centrality
-            (O(V·E) — skip for large graphs in production).
+    Set ``compute_expensive=True`` to include betweenness centrality (O(V·E)).
     """
 
     def __init__(self, compute_expensive: bool = False) -> None:
         self.compute_expensive = compute_expensive
 
     def extract(self, snapshot: GraphSnapshot) -> StaticFeatures:
-        """Compute static features for one snapshot.
-
-        Args:
-            snapshot: A GraphSnapshot containing the window graph.
-
-        Returns:
-            StaticFeatures populated from the graph.
-        """
+        """Compute static features for one snapshot."""
         G = snapshot.graph
 
         if G.number_of_nodes() == 0:
@@ -78,7 +65,6 @@ class StaticFeatureExtractor:
                 dataset_name=snapshot.dataset_name,
             )
 
-        # --- Degree ---
         degrees = [d for _, d in G.degree()]
         in_degrees = [d for _, d in G.in_degree()]
         out_degrees = [d for _, d in G.out_degree()]
@@ -90,17 +76,13 @@ class StaticFeatureExtractor:
         in_degree_mean = float(np.mean(in_degrees))
         out_degree_mean = float(np.mean(out_degrees))
 
-        # --- Clustering ---
-        # nx.average_clustering on DiGraph uses the directed coefficient.
         avg_clustering = float(nx.average_clustering(G))
 
-        # --- Connectivity (weakly connected components) ---
         wccs = list(nx.weakly_connected_components(G))
         num_wcc = len(wccs)
         largest_wcc = max(len(c) for c in wccs)
         largest_wcc_fraction = largest_wcc / G.number_of_nodes()
 
-        # --- Assortativity ---
         assortativity = _safe_assortativity(G)
 
         return StaticFeatures(
@@ -124,14 +106,7 @@ class StaticFeatureExtractor:
         )
 
     def extract_all(self, snapshots: list[GraphSnapshot]) -> list[StaticFeatures]:
-        """Extract static features for every snapshot in order.
-
-        Args:
-            snapshots: Ordered list of GraphSnapshot objects.
-
-        Returns:
-            List of StaticFeatures in the same order.
-        """
+        """Extract static features for every snapshot in order."""
         results = []
         for snap in snapshots:
             feat = self.extract(snap)

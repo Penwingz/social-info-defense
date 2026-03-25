@@ -1,19 +1,4 @@
-"""Heterogeneous feature extractor (RQ2).
-
-Extracts type-aware structural features from HeteroGraphSnapshot objects.
-These features expose the asymmetries and cross-type connectivity patterns
-that heterogeneous hiding attacks (GUARDIAN on multi-type graphs) manipulate.
-
-Key metrics
------------
-- Per-relation edge density and count.
-- Node type entropy: high entropy = balanced types; low = one type dominates.
-- Edge type entropy: captures diversity of relation usage.
-- Type asymmetry score: how unevenly edges are distributed across types.
-  A sudden asymmetry spike is a key signal for RQ2 attacks.
-- Cross-type bridge density: fraction of nodes that participate in
-  cross-type relations (e.g. papers cited AND authored in same window).
-"""
+"""Type-aware structural feature extractor for HeteroGraphSnapshot objects (RQ2)."""
 
 from __future__ import annotations
 
@@ -28,10 +13,6 @@ from sin_defense.data.hetero_schema import HeteroGraphSnapshot
 
 logger = logging.getLogger(__name__)
 
-
-# ---------------------------------------------------------------------------
-# Output schema
-# ---------------------------------------------------------------------------
 
 @dataclass
 class HeteroStaticFeatures:
@@ -126,10 +107,6 @@ class HeteroFeatureBundle:
         return d
 
 
-# ---------------------------------------------------------------------------
-# Entropy helpers
-# ---------------------------------------------------------------------------
-
 def _entropy(counts: list[int | float]) -> float:
     """Shannon entropy (bits) of a count distribution. Returns 0 if counts sum to 0."""
     total = sum(counts)
@@ -150,10 +127,6 @@ def _coefficient_of_variation(values: list[float]) -> float:
     return float(np.std(arr) / mu)
 
 
-# ---------------------------------------------------------------------------
-# Extractors
-# ---------------------------------------------------------------------------
-
 class HeteroFeatureExtractor:
     """Extract static heterogeneous features from a HeteroGraphSnapshot."""
 
@@ -163,7 +136,6 @@ class HeteroFeatureExtractor:
         edge_counts_list = list(edge_counts_per_rel.values())
         total_edges = sum(edge_counts_list)
 
-        # Relation densities: edges / (n_src_nodes * n_dst_nodes) per relation.
         per_rel_densities: dict[str, float] = {}
         for key, rel in snap.relations.items():
             n_src = snap.node_type_counts.get(rel.src_type, 1)
@@ -171,10 +143,7 @@ class HeteroFeatureExtractor:
             denom = max(n_src * n_dst, 1)
             per_rel_densities[key] = rel.num_edges / denom
 
-        # Asymmetry: coefficient of variation of edge counts.
         asymmetry = _coefficient_of_variation([float(c) for c in edge_counts_list])
-
-        # Dominant relation fraction.
         dominant_frac = max(edge_counts_list, default=0) / max(total_edges, 1)
 
         return HeteroStaticFeatures(

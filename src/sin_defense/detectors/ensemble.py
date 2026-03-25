@@ -1,20 +1,4 @@
-"""Ensemble detector: combines rule-based and temporal coordination detectors.
-
-Aggregates DetectionResult objects from multiple sub-detectors using a
-configurable weighted average of their attack_scores.  Each sub-detector
-runs independently; the ensemble score is:
-
-    ensemble_score = sum(weight_i * score_i) / sum(weight_i)
-
-The final label is set when ensemble_score >= detection_threshold.
-
-Architecture
-------------
-- Sub-detectors are registered as (detector, weight) pairs.
-- Any detector with a ``detect(list[FeatureBundle]) -> list[DetectionResult]``
-  interface is valid — rule-based, temporal, or future learned detectors.
-- The rationale carries per-detector scores and the top contributor.
-"""
+"""Weighted ensemble of detectors; score = weighted average of member attack_scores."""
 
 from __future__ import annotations
 
@@ -50,12 +34,7 @@ class WeightedDetector:
 
 
 class EnsembleDetector:
-    """Weighted ensemble of heterogeneous detectors.
-
-    Args:
-        members           : List of WeightedDetector entries.
-        detection_threshold: Minimum ensemble score to flag a window (default 0.45).
-    """
+    """Weighted ensemble of heterogeneous detectors."""
 
     DETECTOR_TYPE = "ensemble"
 
@@ -71,10 +50,6 @@ class EnsembleDetector:
         self.members = members
         self.detection_threshold = detection_threshold
 
-    # ------------------------------------------------------------------
-    # Factory helpers
-    # ------------------------------------------------------------------
-
     @classmethod
     def default(
         cls,
@@ -82,10 +57,7 @@ class EnsembleDetector:
         temporal_weight: float = 0.4,
         detection_threshold: float = 0.45,
     ) -> "EnsembleDetector":
-        """Build the standard two-detector ensemble used in the MVP.
-
-        Imports lazily to avoid circular dependencies at module load time.
-        """
+        """Build the standard rule + temporal ensemble. Imports lazily to avoid circular deps."""
         from .rule_detector import RuleBasedDetector
         from .temporal_detector import TemporalCoordinationDetector
 
@@ -97,23 +69,11 @@ class EnsembleDetector:
             detection_threshold=detection_threshold,
         )
 
-    # ------------------------------------------------------------------
-    # Core detection
-    # ------------------------------------------------------------------
-
     def detect(self, bundles: list[FeatureBundle]) -> list[DetectionResult]:
-        """Run all member detectors and merge scores.
-
-        Args:
-            bundles: Chronologically ordered list of FeatureBundle objects.
-
-        Returns:
-            List of merged DetectionResult, one per window.
-        """
+        """Run all member detectors and merge scores into one DetectionResult per window."""
         if not bundles:
             return []
 
-        # Collect results per member.
         all_results: list[tuple[WeightedDetector, list[DetectionResult]]] = []
         for member in self.members:
             results = member.detector.detect(bundles)
@@ -139,7 +99,6 @@ class EnsembleDetector:
             ensemble_score /= total_weight
             ensemble_score = float(np.clip(ensemble_score, 0.0, 1.0))
 
-            # Top contributor is the member with the highest weighted contribution.
             top_name = max(
                 per_detector_scores,
                 key=lambda n: per_detector_scores[n],

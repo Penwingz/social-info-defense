@@ -11,12 +11,7 @@ import sys
 
 
 def setup_logging(level: int | str = logging.INFO, log_file: str | None = None) -> None:
-    """Configure root logger for the sin_defense package.
-
-    Args:
-        level   : Log level (default INFO).  Accepts int or string ("DEBUG", etc.).
-        log_file: Optional path to write logs to in addition to stderr.
-    """
+    """Configure root logger; optionally tee to a log file."""
     if isinstance(level, str):
         level = getattr(logging, level.upper(), logging.INFO)
 

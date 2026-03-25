@@ -205,7 +205,7 @@ def test_wiki_talk_loader_synthetic_time_bounds() -> None:
 
 def test_wiki_talk_loader_missing_file() -> None:
     loader = WikiTalkLoader(raw_path="/nonexistent/path/wiki-Talk.txt")
-    with pytest.raises(FileNotFoundError, match="wiki-Talk raw file not found"):
+    with pytest.raises(FileNotFoundError, match="wiki-talk-temporal raw file not found"):
         loader.load_edges()
 
 

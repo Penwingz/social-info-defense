@@ -1,7 +1,4 @@
-"""Typed output containers for the features module.
-
-All detectors consume FeatureBundle objects — never raw dicts.
-"""
+"""Output containers for the features module."""
 
 from __future__ import annotations
 
@@ -11,10 +8,7 @@ from datetime import datetime
 
 @dataclass
 class StaticFeatures:
-    """Graph-level statistics for a single snapshot (no temporal context needed).
-
-    These are cheap to compute and form the baseline input for the rule-based detector.
-    """
+    """Graph-level statistics for a single snapshot."""
 
     window_index: int
     window_start: datetime
@@ -53,10 +47,7 @@ class StaticFeatures:
 
 @dataclass
 class TemporalFeatures:
-    """Features derived from the history of StaticFeatures across windows.
-
-    Requires at least 2 prior snapshots; populated by TemporalFeatureExtractor.
-    """
+    """Delta and z-score features derived from the StaticFeatures history."""
 
     window_index: int
     window_start: datetime
@@ -92,12 +83,7 @@ class TemporalFeatures:
 
 @dataclass
 class FeatureBundle:
-    """Complete feature set for one temporal window.
-
-    Carries both the static snapshot features and (optionally) temporal
-    context features.  Downstream detectors should accept FeatureBundle
-    and access whichever fields they need.
-    """
+    """Static + optional temporal features for one window."""
 
     static: StaticFeatures
     temporal: TemporalFeatures | None = None

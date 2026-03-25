@@ -1,8 +1,4 @@
-"""Typed schema dataclasses for the data module.
-
-All downstream modules (features, detectors) consume these types.
-Interface contract: data module outputs WindowedGraphState objects.
-"""
+"""Schema dataclasses for the data module (GraphSnapshot, WindowedGraphState)."""
 
 from __future__ import annotations
 
@@ -79,7 +75,6 @@ class WindowedGraphState:
             logger.warning("WindowedGraphState created with zero snapshots.")
             self._index = {}
             return
-        # Enforce chronological order and build lookup index.
         self._index = {}
         for i in range(1, len(self.snapshots)):
             if self.snapshots[i].window_start < self.snapshots[i - 1].window_start:
@@ -109,18 +104,7 @@ class WindowedGraphState:
     def chronological_split(
         self, train_frac: float = 0.7, val_frac: float = 0.15
     ) -> tuple[WindowedGraphState, WindowedGraphState, WindowedGraphState]:
-        """Split snapshots chronologically into train / val / test subsets.
-
-        Fractions must sum to ≤ 1.0.  The test set receives the remainder.
-        This enforces the guideline: no future data leaks into training.
-
-        Args:
-            train_frac: Fraction of windows for training (default 0.70).
-            val_frac:   Fraction of windows for validation (default 0.15).
-
-        Returns:
-            Tuple of (train, val, test) WindowedGraphState objects.
-        """
+        """Split snapshots into train / val / test. Fractions must sum to < 1.0."""
         if train_frac + val_frac >= 1.0:
             raise ValueError("train_frac + val_frac must be < 1.0 to leave a test set.")
         n = len(self.snapshots)
@@ -141,11 +125,7 @@ class WindowedGraphState:
         )
 
     def save(self, path: Path | str) -> None:
-        """Persist this WindowedGraphState to disk via pickle.
-
-        Args:
-            path: Destination file path (e.g. ``data/processed/wiki_talk.pkl``).
-        """
+        """Pickle this WindowedGraphState to disk."""
         dest = Path(path)
         dest.parent.mkdir(parents=True, exist_ok=True)
         with dest.open("wb") as fh:
@@ -154,14 +134,7 @@ class WindowedGraphState:
 
     @staticmethod
     def load(path: Path | str) -> WindowedGraphState:
-        """Load a WindowedGraphState from a pickle file produced by :meth:`save`.
-
-        Args:
-            path: Path to the pickle file.
-
-        Raises:
-            FileNotFoundError: If the file does not exist.
-        """
+        """Load a WindowedGraphState from a pickle file produced by :meth:`save`."""
         src = Path(path)
         if not src.exists():
             raise FileNotFoundError(f"WindowedGraphState file not found: {src}")

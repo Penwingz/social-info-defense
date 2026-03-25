@@ -1,8 +1,4 @@
-"""Typed configuration objects for datasets, experiments, and logging.
-
-All configs are plain dataclasses (no pydantic dependency) so they can be
-instantiated directly in code or loaded from YAML via ``from_dict()``.
-"""
+"""Dataclass configs for datasets and experiments; load from YAML via ``from_dict()``."""
 
 from __future__ import annotations
 
@@ -11,10 +7,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-
-# ---------------------------------------------------------------------------
-# Dataset config
-# ---------------------------------------------------------------------------
 
 @dataclass
 class DatasetConfig:
@@ -32,10 +24,6 @@ class DatasetConfig:
     def from_dict(cls, d: dict[str, Any]) -> DatasetConfig:
         return cls(**{k: v for k, v in d.items() if k in cls.__dataclass_fields__})
 
-
-# ---------------------------------------------------------------------------
-# Experiment config
-# ---------------------------------------------------------------------------
 
 @dataclass
 class ExperimentConfig:
@@ -80,16 +68,8 @@ class ExperimentConfig:
         return Path(self.output_dir) / self.experiment_name
 
 
-# ---------------------------------------------------------------------------
-# YAML loader
-# ---------------------------------------------------------------------------
-
 def load_config(path: str | Path) -> ExperimentConfig:
-    """Load an ExperimentConfig from a YAML file.
-
-    Requires PyYAML (``pip install pyyaml``).  Falls back with ImportError
-    if not available — configs can always be built programmatically.
-    """
+    """Load an ExperimentConfig from a YAML file (requires PyYAML)."""
     try:
         import yaml
     except ImportError as exc:

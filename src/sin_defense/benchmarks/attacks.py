@@ -1,21 +1,4 @@
-"""Synthetic attack injection for benchmark evaluation.
-
-Attack injection works at the GraphSnapshot level: a copy of the snapshot's
-nx.DiGraph is modified to exhibit the structural signatures that each hiding
-technique produces, then the snapshot's ``attack_label`` is set to True.
-
-The resulting WindowedGraphState (with some windows labelled True) is fed
-through the feature pipeline and then the detector — just like real data.
-
-Supported techniques
---------------------
-ROAM       : Remove edges from the highest-degree node to lower betweenness.
-GUARDIAN   : Add random edges to dilute structural uniqueness.
-SELADON    : Add edges that increase clustering and degree uniformity.
-SHRINK     : Aggressive edge removal on the top-degree node.
-COORDINATED: Spread small ROAM-style removal across consecutive windows.
-TAME       : Redistribute edges between two adjacent windows (timing shift).
-"""
+"""Synthetic attack injection into GraphSnapshot objects for benchmark evaluation."""
 
 from __future__ import annotations
 
@@ -55,16 +38,8 @@ def _top_degree_node(G: nx.DiGraph, rng: np.random.Generator) -> int:
     return int(rng.choice(candidates))
 
 
-# ---------------------------------------------------------------------------
-# Single-window injectors
-# ---------------------------------------------------------------------------
-
-
 def inject_roam(snap: GraphSnapshot, budget: int, seed: int) -> GraphSnapshot:
-    """Remove up to ``budget`` out-edges from the top-degree node.
-
-    Mimics ROAM: betweenness drops while degree distribution barely changes.
-    """
+    """Remove up to ``budget`` out-edges from the top-degree node (lowers betweenness)."""
     rng = np.random.default_rng(seed)
     G = snap.graph.copy()
     if G.number_of_edges() == 0:
@@ -85,10 +60,7 @@ def inject_roam(snap: GraphSnapshot, budget: int, seed: int) -> GraphSnapshot:
 
 
 def inject_guardian(snap: GraphSnapshot, budget: int, seed: int) -> GraphSnapshot:
-    """Add ``budget`` random edges to reduce structural uniqueness.
-
-    Mimics GUARDIAN: edge count rises, degree_std decreases.
-    """
+    """Add ``budget`` random edges to dilute structural uniqueness."""
     rng = np.random.default_rng(seed)
     G = snap.graph.copy()
     nodes = list(G.nodes())
@@ -111,10 +83,7 @@ def inject_guardian(snap: GraphSnapshot, budget: int, seed: int) -> GraphSnapsho
 
 
 def inject_seladon(snap: GraphSnapshot, budget: int, seed: int) -> GraphSnapshot:
-    """Add edges between neighbours of the top-degree node to raise clustering.
-
-    Mimics SELADON: clustering up, degree_std down.
-    """
+    """Add edges between neighbours of the top-degree node (raises clustering, lowers degree_std)."""
     rng = np.random.default_rng(seed)
     G = snap.graph.copy()
     if G.number_of_nodes() < 2:
@@ -140,17 +109,8 @@ def inject_seladon(snap: GraphSnapshot, budget: int, seed: int) -> GraphSnapshot
 
 
 def inject_shrink(snap: GraphSnapshot, budget: int, seed: int) -> GraphSnapshot:
-    """Aggressively remove edges from the top-degree node (larger budget than ROAM).
-
-    Mimics SHRINK: significant edge removal, clustering drops.
-    """
-    # SHRINK uses a larger budget than ROAM by design.
+    """Like ROAM but with a doubled budget (more aggressive edge removal)."""
     return inject_roam(snap, budget=max(budget, budget * 2), seed=seed)
-
-
-# ---------------------------------------------------------------------------
-# Multi-window injectors
-# ---------------------------------------------------------------------------
 
 
 def inject_coordinated_roam(
@@ -158,11 +118,7 @@ def inject_coordinated_roam(
     budget_per_window: int,
     seed: int,
 ) -> list[GraphSnapshot]:
-    """Apply small ROAM across all supplied snapshots (coordinated multi-window attack).
-
-    Each window gets ``budget_per_window`` edge removals; the cumulative effect
-    spans several time windows, which is the hallmark of coordinated hiding.
-    """
+    """Apply small ROAM to each snapshot in ``snaps`` (coordinated multi-window attack)."""
     result = []
     for i, snap in enumerate(snaps):
         result.append(inject_roam(snap, budget=budget_per_window, seed=seed + i))
@@ -175,11 +131,7 @@ def inject_tame(
     budget: int,
     seed: int,
 ) -> tuple[GraphSnapshot, GraphSnapshot]:
-    """Move ``budget`` edges from snap_a to snap_b (temporal timing shift).
-
-    Mimics TAME: snap_a loses edges (low z-score), snap_b gains them,
-    making the overall pattern look anomalous across windows.
-    """
+    """Move ``budget`` edges from snap_a to snap_b (temporal timing shift)."""
     rng = np.random.default_rng(seed)
     G_a = snap_a.graph.copy()
     G_b = snap_b.graph.copy()
@@ -201,10 +153,6 @@ def inject_tame(
     )
 
 
-# ---------------------------------------------------------------------------
-# AttackGenerator — high-level API
-# ---------------------------------------------------------------------------
-
 _INJECTOR_MAP = {
     "ROAM": inject_roam,
     "GUARDIAN": inject_guardian,
@@ -216,22 +164,13 @@ _TECHNIQUE_NAMES = list(_INJECTOR_MAP.keys()) + ["COORDINATED", "TAME"]
 
 
 class AttackGenerator:
-    """Injects synthetic attack campaigns into a WindowedGraphState.
-
-    Args:
-        budget_fraction: Fraction of a window's edges to modify (default 0.15).
-        seed           : Base RNG seed; each injection increments it.
-    """
+    """Injects synthetic attack campaigns into a WindowedGraphState."""
 
     def __init__(self, budget_fraction: float = 0.15, seed: int = 42) -> None:
         if not (0.0 < budget_fraction < 1.0):
             raise ValueError("budget_fraction must be in (0, 1).")
         self.budget_fraction = budget_fraction
         self.seed = seed
-
-    # ------------------------------------------------------------------
-    # Public convenience methods
-    # ------------------------------------------------------------------
 
     def inject_single(
         self,
@@ -240,17 +179,7 @@ class AttackGenerator:
         n_windows: int,
         coordinated: bool = False,
     ) -> tuple[WindowedGraphState, AttackSpec]:
-        """Inject one technique into ``n_windows`` randomly chosen windows.
-
-        Args:
-            state      : Clean WindowedGraphState to attack.
-            technique  : One of ROAM, GUARDIAN, SELADON, SHRINK, TAME, COORDINATED.
-            n_windows  : Number of windows to attack.
-            coordinated: If True, select consecutive windows.
-
-        Returns:
-            Tuple of (attacked WindowedGraphState, AttackSpec describing the campaign).
-        """
+        """Inject one technique into ``n_windows`` windows and return the attacked state + spec."""
         technique = technique.upper()
         if technique not in _TECHNIQUE_NAMES:
             raise ValueError(f"Unknown technique {technique!r}. Choose from {_TECHNIQUE_NAMES}.")
@@ -261,7 +190,6 @@ class AttackGenerator:
         n_windows = min(n_windows, n)
 
         if coordinated or technique in ("COORDINATED", "TAME"):
-            # Pick a contiguous block.
             max_start = max(0, n - n_windows)
             start = int(rng.integers(0, max_start + 1))
             chosen_indices = list(range(start, start + n_windows))
@@ -274,7 +202,7 @@ class AttackGenerator:
             1, int(self.budget_fraction * snaps[chosen_indices[0]].graph.number_of_edges())
         )
 
-        snaps_copy = [s for s in snaps]  # shallow copy of list
+        snaps_copy = list(snaps)
 
         if technique == "COORDINATED":
             attacked = inject_coordinated_roam(
@@ -299,7 +227,6 @@ class AttackGenerator:
                 snaps_copy[i] = injector(snaps_copy[i], budget=budget_per_window,
                                          seed=self.seed + pos)
 
-        # Ensure unattacked windows have attack_label=False.
         attacked_set = set(chosen_indices)
         final_snaps = []
         for i, s in enumerate(snaps_copy):

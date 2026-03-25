@@ -1,10 +1,4 @@
-"""Temporal feature extractor: derives change and anomaly signals from static feature history.
-
-Consumes a sequence of StaticFeatures (one per window) and for each window
-produces a TemporalFeatures object capturing deltas, rolling statistics, and
-z-scores.  The first (lookback - 1) windows receive zero-valued TemporalFeatures
-because there is insufficient history.
-"""
+"""Derives delta, rolling, and z-score features from a StaticFeatures sequence."""
 
 from __future__ import annotations
 
@@ -44,12 +38,7 @@ def _zscore(value: float, history: list[float]) -> float:
 
 
 class TemporalFeatureExtractor:
-    """Compute temporal features from a sequence of StaticFeatures.
-
-    Args:
-        lookback: Number of prior windows to use for rolling statistics and
-                  z-score baselines (default 6 ≈ 6 months for monthly windows).
-    """
+    """Compute temporal features from a sequence of StaticFeatures."""
 
     def __init__(self, lookback: int = 6) -> None:
         if lookback < 2:
@@ -57,21 +46,10 @@ class TemporalFeatureExtractor:
         self.lookback = lookback
 
     def extract_all(self, static_seq: list[StaticFeatures]) -> list[TemporalFeatures]:
-        """Compute TemporalFeatures for every entry in a static feature sequence.
-
-        Windows with insufficient history (< 2 predecessors) receive zero-valued
-        TemporalFeatures, clearly documented in the log.
-
-        Args:
-            static_seq: Ordered list of StaticFeatures, one per window.
-
-        Returns:
-            Parallel list of TemporalFeatures in the same order.
-        """
+        """Return a parallel list of TemporalFeatures for each StaticFeatures entry."""
         if not static_seq:
             return []
 
-        # Rolling buffers keyed by feature name.
         history: dict[str, deque[float]] = {
             name: deque(maxlen=self.lookback) for name in _TRACKABLE
         }
@@ -83,7 +61,7 @@ class TemporalFeatureExtractor:
             tf = self._compute(sf, prev, history, window_pos=i)
             results.append(tf)
 
-            # Update history after computing (so current window is not in its own baseline).
+            # Update after computing so current window is not in its own baseline.
             for name in _TRACKABLE:
                 history[name].append(float(getattr(sf, name)))
 
