@@ -15,7 +15,7 @@ Usage
     python scripts/data/preprocess_wiki_talk.py --download
 
 Download link (SNAP):
-    http://snap.stanford.edu/data/wiki-Talk.txt.gz
+    http://snap.stanford.edu/data/wiki-talk-temporal.txt.gz
 
 The output pickle can be loaded with:
     from sin_defense.data.schema import WindowedGraphState
@@ -47,7 +47,7 @@ def download_wiki_talk(dest: Path) -> None:
     import gzip
     import urllib.request
 
-    gz_url = "http://snap.stanford.edu/data/wiki-Talk.txt.gz"
+    gz_url = "http://snap.stanford.edu/data/wiki-talk-temporal.txt.gz"
     gz_path = dest.with_suffix(".txt.gz")
 
     dest.parent.mkdir(parents=True, exist_ok=True)
